@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101114">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>My Gym Tracker</title>
+<style>
+:root{--bg:#0d0e11;--panel:#17191e;--panel2:#20232a;--text:#f4f5f7;--muted:#a4a9b3;--red:#ef343b;--line:#30343d;--green:#48c78e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 16px;background:linear-gradient(135deg,#1b1d23,#101114);border-bottom:1px solid var(--line)}
+.kicker{color:#ff777c;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+h1{font-size:27px;line-height:1.1;margin:6px 0}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:760px;margin:auto;padding:15px 14px 90px}
+nav{display:flex;gap:8px;overflow:auto;padding:10px 0 15px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button,.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:12px;font-weight:700;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--red);border-color:var(--red);color:white}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:11px}
+.stat strong{display:block;font-size:23px;margin-top:4px}.muted{color:var(--muted);font-size:12px}
+h2{font-size:19px;margin:14px 0 10px}h3{font-size:15px;margin:0 0 5px}
+.daylist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.day{padding:12px;text-align:left;border-radius:13px;background:var(--panel);border:1px solid var(--line);color:var(--text)}
+.day small{display:block;color:var(--muted);margin-top:3px}.day.selected{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.exercise{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.exercise + .exercise{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.exname{font-weight:750}.cue{color:var(--muted);font-size:12px;margin-top:3px}
+.log{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+input{width:58px;background:#0e1014;border:1px solid var(--line);border-radius:8px;padding:8px;color:white;text-align:center}
+input[type=number]{appearance:textfield}label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.done{accent-color:var(--green);width:20px;height:20px}
+.progress{height:9px;background:#30343d;border-radius:20px;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:var(--red);width:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+button{cursor:pointer}.btn{margin:5px 5px 0 0}.danger{background:transparent;color:#ff8b8f;border-color:#7d3338}
+.full{width:100%}.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:11px}
+.note{background:#221b1c;border:1px solid #583033;padding:11px;border-radius:12px;color:#f4c8ca;font-size:12px;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+@media(min-width:600px){.daylist{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+ <div class="kicker">Personal fitness dashboard</div>
+ <h1>MY GYM TRACKER 💪</h1>
+ <p>Fat loss + muscle building · Intermediate · 60 min/day</p>
+</header>
+<main>
+<nav>
+ <button class="active" data-tab="dashboard">Dashboard</button>
+ <button data-tab="workout">Workout log</button>
+ <button data-tab="body">Body tracker</button>
+</nav>
+<section id="dashboard">
+ <div class="grid">
+  <div class="stat"><span class="muted">Workout days logged</span><strong id="daysLogged">0</strong></div>
+  <div class="stat"><span class="muted">Exercises completed</span><strong id="exerciseCount">0</strong></div>
+  <div class="stat"><span class="muted">Current week progress</span><strong id="weekPercent">0%</strong></div>
+  <div class="stat"><span class="muted">Latest body weight</span><strong id="latestWeight">—</strong></div>
+ </div>
+ <h2>This week's plan</h2>
+ <div id="dashDays" class="daylist"></div>
+ <div class="card" style="margin-top:12px">
+  <div class="row"><h3>Weekly completion</h3><b id="progressText">0 / 6 days</b></div>
+  <div class="progress"><span id="progressBar"></span></div>
+  <p class="muted">Sunday is recovery. Log your six training days; recovery is part of the plan.</p>
+ </div>
+ <div class="note">Tip: Record the weight you actually used for each exercise. Increase it only when you reach the top of the rep range with clean form.</div>
+</section>
+
+<section id="workout" class="hidden">
+ <h2>Choose workout day</h2>
+ <div id="dayButtons" class="daylist"></div>
+ <div class="row" style="margin-top:16px"><div><h2 id="workoutTitle" style="margin:0">Monday — Chest</h2><div class="muted" id="workoutSub">Push · 5–8 min warm-up</div></div><span class="kicker" id="doneBadge">0 / 5 done</span></div>
+ <div class="progress"><span id="dayBar"></span></div>
+ <div class="card" id="exerciseList"></div>
+ <button class="btn primary full" id="saveWorkout">Save today's workout</button>
+ <p class="muted">Enter the load used (kg), then tick an exercise when you finish it. Sets and reps are the targets.</p>
+</section>
+
+<section id="body" class="hidden">
+ <h2>Body progress</h2>
+ <div class="card">
+  <div class="grid">
+   <label>Weight (kg)<input id="bodyWeight" type="number" step="0.1" placeholder="e.g. 82.5"></label>
+   <label>Waist (cm)<input id="waist" type="number" step="0.1" placeholder="e.g. 90"></label>
+  </div>
+  <button class="btn primary" id="addMeasurement">Save measurement</button>
+ </div>
+ <div class="card">
+  <h3>Measurement history</h3>
+  <div id="measurementHistory" class="muted">No measurements saved yet.</div>
+ </div>
+</section>
+<footer>Data stays in this browser on this device. Export a backup regularly.</footer>
+</main>
+<script>
+const plan=[
+ {day:"Monday",name:"Chest",tag:"Push",items:[
+ ["Incline Dumbbell Press","3 × 8–12","90 sec","Low incline; lower under control and press without bouncing."],
+ ["Flat Chest Press Machine","3 × 10–12","90 sec","Keep shoulders down and wrists straight."],
+ ["Decline Chest Press","2 × 10–12","75 sec","Keep your back supported; use a comfortable range."],
+ ["Cable Fly","2 × 12–15","60 sec","Soft elbows; bring hands together without shrugging."],
+ ["Push-ups","2 × 8–15","60 sec","Keep a straight line from head to heels."]
+ ]},
+ {day:"Tuesday",name:"Shoulders",tag:"Push",items:[
+ ["Shoulder Press Machine","3 × 8–12","90 sec","Set handles near shoulder level; avoid arching your back."],
+ ["Dumbbell Lateral Raise","3 × 12–15","60 sec","Raise slightly forward; stop around shoulder height."],
+ ["Dumbbell Front Raise","2 × 10–12","60 sec","Use light weights and avoid swinging."],
+ ["Reverse Pec Deck","3 × 12–15","60 sec","Move from rear shoulders; keep chest on the pad."],
+ ["Cable Face Pull","2 × 12–15","60 sec","Pull rope toward eye level; do not lean back."]
+ ]},
+ {day:"Wednesday",name:"Legs",tag:"Lower body",items:[
+ ["Barbell Squat","3 × 6–10","120 sec","Brace your trunk; use a depth you can control."],
+ ["Leg Press","3 × 10–12","90 sec","Keep hips on pad; knees track in line with toes."],
+ ["Leg Extension","2 × 12–15","60 sec","Lift smoothly; avoid kicking the weight."],
+ ["Seated Leg Curl","3 × 10–15","60 sec","Keep hips down and curl smoothly."],
+ ["Standing Calf Raise","3 × 12–15","60 sec","Pause at the top and lower slowly."]
+ ]},
+ {day:"Thursday",name:"Back",tag:"Pull",items:[
+ ["Lat Pulldown","3 × 8–12","90 sec","Pull toward upper chest; avoid swinging."],
+ ["Seated Cable Row","3 × 10–12","90 sec","Keep torso stable; draw elbows back."],
+ ["Chest-Supported Row","2 × 10–12","75 sec","Keep chest on pad and pause briefly."],
+ ["Straight-Arm Cable Pulldown","2 × 12–15","60 sec","Soft elbows; move through shoulders."],
+ ["Back Extension","2 × 10–12","60 sec","Stop when body is straight; don't overextend."]
+ ]},
+ {day:"Friday",name:"Arms",tag:"Biceps + triceps",items:[
+ ["EZ-Bar Biceps Curl","3 × 8–12","75 sec","Keep elbows near sides; avoid swinging."],
+ ["Dumbbell Hammer Curl","2 × 10–12","60 sec","Palms face each other; lower slowly."],
+ ["Preacher Curl","2 × 10–12","60 sec","Keep upper arms supported."],
+ ["Rope Triceps Pushdown","3 × 10–15","60 sec","Keep elbows tucked; separate rope at bottom."],
+ ["Overhead Cable Triceps Extension","2 × 10–12","60 sec","Brace core and keep elbows forward."]
+ ]},
+ {day:"Saturday",name:"Cardio + Abs",tag:"Conditioning",items:[
+ ["Incline Treadmill Walk","12–15 min","—","Choose a pace that raises breathing but stays manageable."],
+ ["Stationary Cycling","8–10 min","—","Use moderate resistance and smooth cadence."],
+ ["Hanging Knee Raise","3 × 8–12","45 sec","Avoid swinging; use captain's chair if needed."],
+ ["Cable Crunch","3 × 12–15","45 sec","Curl ribs toward pelvis; don't pull with arms."],
+ ["Plank","3 × 30–45 sec","45 sec","Keep hips level; stop before lower back sags."]
+ ]},
+ {day:"Sunday",name:"Recovery",tag:"Rest",items:[
+ ["Easy walk (optional)","20–30 min","—","Relaxed pace; recovery, not a hard cardio session."],
+ ["Gentle mobility","5–10 min","—","Move comfortably; no painful stretching."]
+ ]}
+];
+const storeKey="myGymTracker_v1";
+let data=JSON.parse(localStorage.getItem(storeKey)||'{"logs":{},"measurements":[]}');
+let selected=0;
+const $=id=>document.getElementById(id);
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const keyFor=(i)=>todayKey()+"_"+i;
+function save(){localStorage.setItem(storeKey,JSON.stringify(data));renderDashboard();}
+function switchTab(tab){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));["dashboard","workout","body"].forEach(x=>$(x).classList.toggle("hidden",x!==tab));if(tab==="workout")renderWorkout();if(tab==="body")renderMeasurements();}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function getLog(i){return data.logs[keyFor(i)]||{}}
+function renderDayButtons(){
+ $("dayButtons").innerHTML=plan.map((p,i)=>`<button class="day ${i===selected?'selected':''}" data-i="${i}"><b>${p.day}</b><small>${p.name}</small></button>`).join("");
+ document.querySelectorAll("#dayButtons button").forEach(b=>b.onclick=()=>{selected=+b.dataset.i;renderWorkout()});
+}
+function renderWorkout(){
+ const p=plan[selected],log=getLog(selected);
+ $("workoutTitle").textContent=p.day+" — "+p.name;
+ $("workoutSub").textContent=p.tag+" · Warm up 5–8 min";
+ $("exerciseList").innerHTML=p.items.map((it,i)=>{let v=log[i]||{};return `<div class="exercise"><div><div class="exname">${i+1}. ${it[0]}</div><div class="cue">${it[1]} target · Rest ${it[2]}<br>${it[3]}</div></div><div class="log"><label>kg<input type="number" min="0" step="0.5" data-weight="${i}" value="${v.weight||''}" placeholder="—"></label><label>Done<input class="done" type="checkbox" data-done="${i}" ${v.done?'checked':''}></label></div></div>`}).join("");
+ renderDayButtons();updateDayProgress();
+ document.querySelectorAll("[data-done],[data-weight]").forEach(el=>el.addEventListener("change",updateDayProgress));
+}
+function currentEntries(){let obj={};document.querySelectorAll("[data-done]").forEach(el=>{let i=+el.dataset.done;obj[i]={done:el.checked,weight:document.querySelector(`[data-weight="${i}"]`).value}});return obj}
+function updateDayProgress(){let n=document.querySelectorAll("[data-done]:checked").length,total=plan[selected].items.length;$("doneBadge").textContent=`${n} / ${total} done`;$("dayBar").style.width=(100*n/total)+"%"}
+$("saveWorkout").onclick=()=>{data.logs[keyFor(selected)]=currentEntries();save();alert("Workout saved on this device. Great work! 💪")};
+function renderDashboard(){
+ let keys=Object.keys(data.logs),done=0,dayCount=0;
+ keys.forEach(k=>{let entries=Object.values(data.logs[k]||{});let n=entries.filter(x=>x.done).length;done+=n;if(n)dayCount++});
+ const thisWeek=new Date();let start=new Date(thisWeek);start.setDate(thisWeek.getDate()-((thisWeek.getDay()+6)%7));start.setHours(0,0,0,0);
+ let weekDays=new Set();keys.forEach(k=>{let date=k.slice(0,10);let d=new Date(date+"T00:00:00");let n=Object.values(data.logs[k]||{}).filter(x=>x.done).length;if(d>=start&&n)weekDays.add(date)});
+ $("daysLogged").textContent=dayCount;$("exerciseCount").textContent=done;$("weekPercent").textContent=Math.round(weekDays.size/6*100)+"%";
+ let last=data.measurements[data.measurements.length-1];$("latestWeight").textContent=last?last.weight+" kg":"—";
+ $("progressText").textContent=weekDays.size+" / 6 days";$("progressBar").style.width=Math.min(100,weekDays.size/6*100)+"%";
+ $("dashDays").innerHTML=plan.map((p,i)=>{let l=getLog(i),n=Object.values(l).filter(x=>x.done).length;return `<button class="day" onclick="selected=${i};switchTab('workout')"><b>${p.day}</b><small>${p.name} · ${n}/${p.items.length} complete</small></button>`}).join("");
+}
+$("addMeasurement").onclick=()=>{let w=parseFloat($("bodyWeight").value),wa=parseFloat($("waist").value);if(!Number.isFinite(w)&&!Number.isFinite(wa)){alert("Enter weight or waist measurement.");return}data.measurements.push({date:todayKey(),weight:Number.isFinite(w)?w:null,waist:Number.isFinite(wa)?wa:null});save();$("bodyWeight").value="";$("waist").value="";renderMeasurements()};
+function renderMeasurements(){let arr=data.measurements.slice().reverse();$("measurementHistory").innerHTML=arr.length?`<table><thead><tr><th>Date</th><th>Weight</th><th>Waist</th></tr></thead><tbody>${arr.map(x=>`<tr><td>${x.date}</td><td>${x.weight??"—"} kg</td><td>${x.waist??"—"} cm</td></tr>`).join("")}</tbody></table>`:"No measurements saved yet."}
+renderDashboard();renderWorkout();
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js").catch(() => {}); }</script>
+</body></html>
